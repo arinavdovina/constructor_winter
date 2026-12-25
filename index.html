@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#173D36">
+  <meta name="description" content="Зимняя мастерская FreshTeacher. Семь конструкторов подробных промптов для преподавателей иностранных языков.">
+  <title>FreshTeacher | Winter Lab</title>
+  <link rel="icon" href="assets/snow.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/styles.css">
+  <script defer src="js/config.js"></script>
+  <script defer src="js/templates.js"></script>
+  <script defer src="js/app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Перейти к содержанию</a>
+  <aside id="sidebar" aria-label="Разделы лаборатории">
+    <div class="brandline">
+      <a class="brand" href="#guide"><img src="assets/snow.svg" width="46" height="46" alt=""><span><strong id="brand"></strong><small id="subbrand"></small></span></a>
+      <button id="menu" class="iconButton" type="button" aria-controls="drawer" aria-expanded="false" aria-label="Открыть меню"></button>
+    </div>
+    <div id="drawer">
+      <nav id="nav" aria-label="Выбор раздела"></nav>
+      <div class="landscape" aria-hidden="true"></div>
+      <button type="button" id="settings" aria-haspopup="dialog"></button>
+    </div>
+  </aside>
+  <main id="content" tabindex="-1">
+    <noscript>Для работы конструкторов включите JavaScript в браузере.</noscript>
+  </main>
+  <dialog id="prefs" aria-labelledby="prefTitle">
+    <form method="dialog"><button class="iconButton close" aria-label="Закрыть">×</button></form>
+    <h2 id="prefTitle">Черновики</h2>
+    <label class="switchLabel"><input id="autosave" type="checkbox"> Сохранять в этом браузере</label>
+    <p id="prefText"></p>
+    <p>Изображения остаются в памяти только до перезагрузки страницы. Используйте обезличенные примеры.</p>
+    <button id="removeAll" class="btn danger" type="button">Удалить данные всех форм</button>
+  </dialog>
+  <div id="status" role="status" aria-live="polite"></div>
+</body>
+</html>
