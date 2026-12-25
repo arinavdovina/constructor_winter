@@ -316,3 +316,44 @@ dialog p{font-size:15px;margin:10px 0;color:var(--muted)}
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 }
+
+/* Переходы и редактируемый план */
+.route,.method,#delivery{scroll-margin-top:88px}
+.method{background:linear-gradient(165deg,#eff7f2,#fffefa 180px);border-color:#bcd5c6}
+.route{background:#fffdf7;border-color:#dfcfae}
+.route h2 span{background:#f6e5c5;color:#814421}
+.sectionHelp{color:var(--muted);font-size:15px;line-height:1.52;margin:-9px 0 18px}
+#mapStats{font-size:15px;color:var(--pine);font-weight:650;margin-bottom:12px}
+.mapstep{margin:0;border-bottom:1px solid #e8dfd0;overflow-wrap:anywhere}
+.mapstep:first-child{border-top:1px solid #e8dfd0}
+.mapstep summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:30px minmax(0,1fr) auto auto;width:100%;gap:10px;align-items:center;padding:13px 0;color:var(--pine);font-size:15px}
+.mapstep summary::-webkit-details-marker{display:none}
+.mapstep summary b{width:29px;text-align:center;border-radius:50%;background:#f6e9d3;font-size:14px;line-height:29px}
+.mapstep.personal summary b{color:white;background:var(--pine)}
+.mapstep.personal .stepTitle:after{content:"  •  своё условие";color:var(--berry);font-size:13px;font-weight:500}
+.mapstep[open] summary svg{transform:rotate(90deg)}
+.mapstep[open] summary{color:var(--berry)}
+.mapstep summary small{color:var(--muted);font-size:13px;font-weight:500}
+.stepInfo{padding:0 0 17px 40px}
+.stepBody{margin:0 0 12px;font-size:15px;color:#394f4a;line-height:1.55}
+.stepInfo label{font-size:14px}
+.stepInfo .field+.field{margin-top:14px}
+#unfold{margin:13px 0 4px;color:var(--berry);font-weight:600;font-size:14px}
+#unfold:hover,.jumpRow button:hover{text-decoration:underline}
+.jumpRow{display:flex;gap:6px 15px;flex-wrap:wrap;align-items:center;margin:-7px 0 21px}
+.jumpRow button{color:var(--pine);font-size:14px;padding:6px 0;font-weight:600}
+.jumpRow svg{margin-right:4px}
+#shortStats{font-size:14px;color:#515c57;flex:1;white-space:normal;min-width:195px;text-align:right}
+#hints,#mapAlert{font-size:14px;padding:12px 14px;margin:-7px 0 18px;background:#fff2d6;color:#774313;border-radius:10px}
+#mapAlert{margin-top:0}
+.previewBuild{width:100%;margin:0 0 12px;padding:10px;font-size:14px}
+@media(max-width:1150px){.previewBuild{display:none}}
+@media(max-width:600px){
+ .jumpRow{gap:4px 14px}
+ #shortStats{width:100%;flex-basis:100%;text-align:left}
+ .stepInfo{padding-left:0}
+ .mapstep summary{grid-template-columns:26px minmax(0,1fr) auto;gap:3px 8px;font-size:14px}
+ .mapstep summary small{grid-area:2/2}
+ .mapstep summary b{grid-area:1/1/3/2;width:26px;line-height:26px}
+ .mapstep summary svg{grid-area:1/3/3/4}
+}

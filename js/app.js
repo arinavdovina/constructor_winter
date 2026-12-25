@@ -59,7 +59,7 @@ function state(t){
     P.reconcile(t,s.raw);
     s.out=typeof saved.out==='string'?saved.out:'';
     s.edited=!!saved.edited;s.hadImage=!!saved.hadImage;s.attach=!!saved.attach;s.changed=true;
-    s.stale=!!saved.stale||!!(s.hadImage&&s.out);
+    s.stale=!!saved.stale||!!(s.out&&saved.revision!==2)||!!(s.hadImage&&s.out);
    }
   }catch{notify('Не удалось восстановить этот черновик.')}
  }
@@ -69,7 +69,7 @@ function save(t,s){
  if(!saving)return;
  try{
   const {raw,out,edited,stale,hadImage,attach}=s;
-  localStorage.setItem(storageKey+t.id,JSON.stringify({raw,out,edited,stale,hadImage,attach}));
+  localStorage.setItem(storageKey+t.id,JSON.stringify({revision:2,raw,out,edited,stale,hadImage,attach}));
  }catch{storageError()}
 }
 function removeSaved(t){
@@ -123,7 +123,7 @@ main.innerHTML=pages.map(t=>'<section role="tabpanel" id="panel-'+t.id+'" aria-l
 function guideView(){
  const steps=[
   ['Выберите инструмент','Найдите конструктор под задачу урока.'],
-  ['Соберите промпт','Заполните параметры и сформируйте запрос.'],
+  ['Соберите промпт','Выберите параметры. В плане можно уточнить каждый шаг перед сборкой промпта.'],
   ['Получите материал','Вставьте промпт в нейросеть и проверьте результат.']
  ];
  const cards=stations.map(t=>'<a class="card" href="#'+t.id+'" '+colors(t)+'>'+
@@ -169,15 +169,66 @@ function field(q){
    (source?'<div class="upload"><label class="btn soft">'+icon('image')+'Выбрать изображение<input type="file" accept="image/jpeg,image/png,image/webp" id="imageFile"></label><p class="hint">Только локальный просмотр PNG, JPG или WebP. Сайт не распознаёт текст и не отправляет файл.</p><div id="preview" hidden><img alt="Предпросмотр"><span></span><button id="detach" type="button">Убрать</button></div><p class="hint" id="fileLost" hidden>При перезагрузке изображение не сохраняется. Выберите его снова или заполните описание.</p></div>':'')+
    '<p class="error" id="err-'+id+'" role="alert"></p></'+tag+'>';
 }
+function sectionView(t,g,i){
+ const title='<h2><span>'+(i+1)+'</span>'+g.name+'</h2>';
+ if(g.rows){
+  const rows=g.rows.map((qs,j)=>'<details class="mapstep" id="map-'+j+'"><summary><b>'+(j+1)+'</b><span class="stepTitle"></span><small class="stepTime"></small>'+icon('right',16)+'</summary><div class="stepInfo"><p class="stepBody"></p>'+qs.map(field).join('')+'</div></details>').join('');
+  return '<section class="formBlock route" id="route">'+title+'<p class="sectionHelp">Откройте шаг, чтобы изменить задачу или добавить своё условие. Время распределяется автоматически.</p><div id="mapStats"></div><div id="mapAlert" hidden></div><div class="maprows">'+rows+'</div><button type="button" id="unfold">Раскрыть все шаги</button><p class="hint">Уточнения привязаны к номеру шага. При сокращении плана скрытые шаги сохранятся в форме и не попадут в промпт.</p></section>';
+ }
+ const fields='<div class="fields">'+g.fields.map(field).join('')+'</div>';
+ if(g.advanced)return '<section id="method" class="formBlock method">'+title+fields+'</section>';
+ return '<section class="formBlock"'+(i===t.sections.length-1?' id="delivery"':'')+'>'+title+fields+
+    (t.id==='textbook'&&!i?'<button class="btn primary quick" type="submit">Сформировать промпт '+icon('arrow',18)+'</button><p class="hint">Остальные параметры можно оставить по умолчанию.</p>':'')+'</section>';
+}
+function routePanel(t,r,s){
+ const group=t.sections.find(g=>g.rows);
+ const rows=group.rows.map((qs,i)=>$('#map-'+i));
+ const unfold=$('#unfold');
+ const update=()=>unfold.textContent=rows.some(x=>!x.hidden&&!x.open)?'Раскрыть все шаги':'Свернуть шаги';
+ rows.forEach(x=>x.addEventListener('toggle',update));
+ unfold.onclick=()=>{const open=rows.some(x=>!x.hidden&&!x.open);rows.forEach(x=>x.open=open);update()};
+ for(const button of document.querySelectorAll('[data-jump]')){
+  if(!button.dataset.jump)continue;
+  button.onclick=()=>{
+   const target=$('#'+button.dataset.jump);
+   target.scrollIntoView({block:'start'});
+   const first=target.querySelector('summary, input:not(:disabled), textarea:not(:disabled),select:not(:disabled)');
+   if(first)first.focus({preventScroll:true});
+  };
+ }
+ return function refresh(){
+  const {v}=P.prepare(t,r,!!s.image);
+  const steps=P.plan(t,v);
+  const {brief,warnings}=P.guidance(t,v);
+  rows.forEach((box,i)=>{
+    const step=steps[i];
+    box.hidden=!step;
+    if(!step)return;
+    box.querySelector('.stepTitle').textContent=step.title;
+    box.querySelector('.stepTime').textContent=step.duration;
+    box.querySelector('.stepBody').textContent=step.body;
+    box.classList.toggle('personal',!!(step.note||step.move));
+  });
+  const txt=steps.length?brief+(v.time?' · '+v.time+' мин':''):'Проверьте количество шагов';
+  $('#mapStats').textContent=txt;
+  $('#shortStats').textContent=txt;
+  unfold.hidden=!steps.length;update();
+  for(const box of [$('#hints'),$('#mapAlert')]){
+    box.hidden=!warnings.length;box.textContent=warnings.join(' ');
+  }
+ };
+}
+
 function toolView(t){
  return '<header class="toolHero" '+colors(t)+'><div><div class="toolKicker">'+label(t)+t.short+'</div><h1>'+t.name+'</h1><p>'+t.goal+'</p></div>'+item(t.icon)+'</header>'+
   '<div class="actions"><button class="btn soft" id="example" type="button">'+icon('sparkle',19)+' Заполнить пример</button><button id="clear" type="button">'+icon('clear',17)+' Очистить</button><span><b class="star">*</b> Обязательные поля</span></div>'+
+  '<nav class="jumpRow" aria-label="Разделы формы"><button type="button" data-jump="method">'+icon('settings',16)+' Методика</button><button type="button" data-jump="route">'+icon('book',16)+' '+t.route.name+'</button><button type="button" data-jump="delivery">Формат и результат</button><span id="shortStats"></span></nav><div id="hints" hidden></div>'+
   '<div class="workspace"><form id="builder" novalidate>'+
-  t.sections.map((group,i)=>'<section class="formBlock"><h2><span>'+(i+1)+'</span>'+group.name+'</h2><div class="fields">'+group.fields.map(field).join('')+'</div>'+
-    (t.id==='textbook'&&!i?'<button class="btn primary quick" type="submit">Сформировать промпт '+icon('arrow',18)+'</button><p class="hint">Остальные параметры можно оставить по умолчанию.</p>':'')+'</section>').join('')+
+  t.sections.map((g,i)=>sectionView(t,g,i)).join('')+
   '<button class="btn primary generate" type="submit">'+icon('sparkle',22)+' Сформировать промпт</button></form>'+
   '<section class="result" id="result"><div class="resultHead"><h2><label for="prompt">Ваш промпт</label></h2><span id="counter"></span></div>'+
-  '<p id="stale" hidden>Параметры изменились. Сформируйте промпт заново, чтобы учесть их.</p>'+
+  '<p id="stale" hidden>Настройки или шаблон обновились. Сформируйте промпт заново, чтобы учесть изменения.</p>'+
+  '<button type="submit" form="builder" class="btn soft previewBuild">'+icon('sparkle',17)+' Сформировать промпт</button>'+
   '<div class="paper"><textarea id="prompt" spellcheck="false" aria-label="Текст промпта" aria-describedby="editHint"></textarea>'+
   '<div id="empty">'+item(10)+'<strong>Здесь появится промпт</strong><p>Заполните форму или попробуйте готовый пример. Затем нажмите «Сформировать промпт».</p></div></div>'+
   '<p class="hint editHint" id="editHint">'+icon('edit',15)+' Текст можно редактировать</p>'+
@@ -187,6 +238,7 @@ function toolView(t){
 }
 function bind(t){
  const form=$('#builder'),s=state(t),r=s.raw, out=$('#prompt'), copy=$('#copy'), downloads=document.querySelectorAll('[data-ext]');
+ const refreshPlan=routePanel(t,r,s);
  out.value=s.out;
  function refreshResult(){
    $('#counter').textContent=Array.from(s.out).length+' зн.';
@@ -207,6 +259,7 @@ function bind(t){
    wrap.hidden=!active;
    if(q.type==='info')continue;
    const opts=P.options(q,r),custom=P.isOther(q,r);
+   if(q.explain&&active)$('#hint-'+q.id).textContent=q.explain[r[q.id]];
    if(!active)error(q,'');
    const opt=wrap.querySelector('.custom');if(opt)opt.hidden=!custom;
    const el=$('#f-'+q.id);
@@ -222,7 +275,7 @@ function bind(t){
     }
    }
   }
-  refreshResult();
+  refreshPlan();refreshResult();
  }
  function error(q,text){
   const err=$('#err-'+q.id);if(!err)return;
@@ -274,6 +327,7 @@ function bind(t){
    }
    if(first){
     const row=$('#row-'+first.id);
+    const parent=row.closest?.('details');if(parent)parent.open=true;
     row.scrollIntoView({block:'center'});(P.isOther(first,r)?$('#f-'+first.id+'Custom'):row.querySelector('[data-key]:not(:disabled)')).focus({preventScroll:true});
     notify(errors[first.id]);return;
    }
